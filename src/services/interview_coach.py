@@ -1,12 +1,18 @@
 from src.core.gemini_client import generate_ai_response
-from src.core.utils import extract_json_object, safe_int, wrap_untrusted_xml
+from src.core.utils import (
+    extract_json_object,
+    safe_int,
+    wrap_untrusted_xml,
+    MAX_JOB_TITLE_CHARS,
+    MAX_INTERVIEW_ANSWER_CHARS,
+)
 
 
 def evaluate_interview_answer(question, user_answer, job_title, resume_text):
-    safe_title = wrap_untrusted_xml("untrusted_target_job", job_title)
+    safe_title = wrap_untrusted_xml("untrusted_target_job", (job_title or "")[:MAX_JOB_TITLE_CHARS])
     safe_resume = wrap_untrusted_xml("untrusted_resume", (resume_text or "")[:12000])
-    safe_q = wrap_untrusted_xml("untrusted_interview_question", question)
-    safe_ans = wrap_untrusted_xml("untrusted_practice_answer", user_answer)
+    safe_q = wrap_untrusted_xml("untrusted_interview_question", (question or "")[:1000])
+    safe_ans = wrap_untrusted_xml("untrusted_practice_answer", (user_answer or "")[:MAX_INTERVIEW_ANSWER_CHARS])
 
     prompt = f"""
 You are a Senior Hiring Manager conducting a mock interview.

@@ -18,7 +18,15 @@ from src.ui.components.interview import render_interview
 from src.ui.results import render_results
 
 from src.services.analyzer import analyze_resume
-from src.core.utils import render_html, escape_html, format_html_text, safe_int, slugify_filename
+from src.core.utils import (
+    render_html,
+    escape_html,
+    format_html_text,
+    safe_int,
+    slugify_filename,
+    MAX_CHAT_QUERY_CHARS,
+    MAX_CHAT_MESSAGES,
+)
 from src.core.demo_data import DEMO_RESULT, DEMO_RESUME_TEXT, DEMO_JOB_TITLE, DEMO_JOB_DESCRIPTION
 
 from src.services.cover_letter import generate_cover_letter
@@ -967,8 +975,11 @@ elif page == "copilot":
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
 
-        typed_prompt = st.chat_input("Ask anything about your resume, framing, or interview strategy...")
-        user_query = pending_prompt or typed_prompt
+        typed_prompt = st.chat_input(
+            "Ask anything about your resume, framing, or interview strategy...",
+            max_chars=MAX_CHAT_QUERY_CHARS,
+        )
+        user_query = (pending_prompt or typed_prompt or "").strip()[:MAX_CHAT_QUERY_CHARS]
 
         if user_query:
             with st.chat_message("user"):
@@ -989,6 +1000,8 @@ elif page == "copilot":
                 else:
                     st.session_state.chat_messages.append({"role": "user", "content": user_query})
                     st.session_state.chat_messages.append({"role": "assistant", "content": reply})
+                    if len(st.session_state.chat_messages) > MAX_CHAT_MESSAGES:
+                        st.session_state.chat_messages = st.session_state.chat_messages[-MAX_CHAT_MESSAGES:]
                     st.rerun()
 
 

@@ -1,5 +1,7 @@
 import functools
+import re
 import time
+import streamlit as st
 
 from src.core.config import get_api_key, MODEL_NAME
 
@@ -12,6 +14,63 @@ except ImportError:
     modern_genai_types = None
     _USE_MODERN_SDK = False
     import google.generativeai as legacy_genai
+
+# Per-session sliding-window rate limit (protects shared server API quota from abuse)
+RATE_LIMIT_MAX_CALLS = 30
+RATE_LIMIT_WINDOW_SEC = 300.0  # 5 minutes
+
+_SECRET_REDACT_PATTERNS = (
+    re.compile(r"AIza[0-9A-Za-z\-_]{12,}"),
+    re.compile(r"([?&](?:key|api_key|token)=)[^&\s'\"]+", flags=re.IGNORECASE),
+    re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", flags=re.IGNORECASE),
+)
+
+
+def sanitize_error_text(text):
+    """
+    Strip any API keys, query tokens, or bearer secrets before logging or surfacing messages.
+    """
+    cleaned = str(text or "")
+    for pat in _SECRET_REDACT_PATTERNS:
+        if pat.groups:
+            cleaned = pat.sub(r"\1[REDACTED]", cleaned)
+        else:
+            cleaned = pat.sub("[REDACTED_KEY]", cleaned)
+    return cleaned
+
+
+def _check_session_rate_limit():
+    """
+    Enforce a per-session sliding-window rate limit when using the shared server API key.
+    Skipped cleanly if the user provides their own BYOK session key or outside Streamlit runtime.
+    """
+    try:
+        custom_key = str(st.session_state.get("custom_gemini_api_key", "") or "").strip()
+        if custom_key:
+            return None  # User is using their own API key
+
+        now = time.monotonic()
+        timestamps = st.session_state.get("_ai_call_timestamps")
+        if not isinstance(timestamps, list):
+            timestamps = []
+
+        cutoff = now - RATE_LIMIT_WINDOW_SEC
+        timestamps = [t for t in timestamps if t > cutoff]
+
+        if len(timestamps) >= RATE_LIMIT_MAX_CALLS:
+            wait_sec = max(1, int(round(RATE_LIMIT_WINDOW_SEC - (now - timestamps[0]))))
+            st.session_state["_ai_call_timestamps"] = timestamps
+            return (
+                f"⚠️ Rate limit reached ({RATE_LIMIT_MAX_CALLS} AI requests per 5 minutes).\n\n"
+                f"Please wait ~{wait_sec}s or add your own Gemini API key under **API Configuration** in the sidebar."
+            )
+
+        timestamps.append(now)
+        st.session_state["_ai_call_timestamps"] = timestamps
+        return None
+    except Exception:
+        # Outside active Streamlit session (e.g. direct unit tests)
+        return None
 
 
 @functools.lru_cache(maxsize=16)
@@ -52,6 +111,10 @@ def generate_ai_response(prompt, retries=3, json_mode=False):
             "Add your key under **API Configuration** in the sidebar, or set `GEMINI_API_KEY` "
             "in `.env` or `.streamlit/secrets.toml`."
         )
+
+    rate_msg = _check_session_rate_limit()
+    if rate_msg:
+        return rate_msg
 
     for attempt in range(retries):
         try:
@@ -97,6 +160,10 @@ def generate_ai_response(prompt, retries=3, json_mode=False):
                     "Please try again in a few moments."
                 )
 
-            return f"⚠️ Unexpected AI Error\n\n{str(e)}"
+            # Never leak raw exception messages (which may embed URLs, headers, or API keys) to the client
+            return (
+                f"⚠️ Unexpected AI service error ({type(e).__name__}).\n\n"
+                "Please try again in a moment."
+            )
 
     return "⚠️ Unable to reach Gemini AI after multiple attempts."

@@ -125,6 +125,6 @@ def analyze_resume(resume_text, job_title, job_description):
 
     except Exception as e:
         return _error_result(
-            f"⚠️ Unexpected error occurred while analyzing the resume: {str(e)}",
+            f"⚠️ Unexpected error occurred while analyzing the resume ({type(e).__name__}). Please retry.",
             "Please retry or verify your input file."
         )

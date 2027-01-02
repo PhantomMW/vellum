@@ -850,10 +850,10 @@ def upload_section():
 
         if input_mode == "Upload PDF / DOCX":
             uploaded_file = st.file_uploader(
-                "Resume Document (PDF or DOCX)",
+                "Resume Document (PDF or DOCX · Max 10 MB)",
                 type=["pdf", "docx"],
                 key=f"resume_uploader_{uploader_version}",
-                help="Extracts headers, paragraphs, and multi-column Word tables automatically.",
+                help="Validated in memory (magic bytes, zip-bomb & size checks). Extracts headers, paragraphs, and tables automatically.",
             )
             if uploaded_file is not None:
                 extracted_preview_text, parse_error = _cached_extract(
@@ -904,6 +904,7 @@ def upload_section():
         job_title = st.text_input(
             "Target Job Title",
             placeholder="e.g. Embedded Systems Engineer, Senior Backend Engineer",
+            max_chars=150,
             key=f"job_title_input_{uploader_version}",
         )
 
