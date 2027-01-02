@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 350" width="100%" role="img" aria-label="Vellum Defense-in-Depth Security Hardening Architecture">
+  <defs>
+    <linearGradient id="secBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09090B"/>
+      <stop offset="100%" stop-color="#111116"/>
+    </linearGradient>
+    <linearGradient id="secCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D1D25"/>
+      <stop offset="100%" stop-color="#121217"/>
+    </linearGradient>
+    <linearGradient id="secGoldCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#292319"/>
+      <stop offset="100%" stop-color="#161411"/>
+    </linearGradient>
+    <linearGradient id="secRail" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D8B46C"/>
+      <stop offset="50%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+    <filter id="secShadow" x="-12%" y="-12%" width="124%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; }
+      @keyframes streamSec { to { stroke-dashoffset: -40; } }
+      @keyframes floatA { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+      @keyframes floatB { 0%,100%{transform:translateY(0)} 50%{transform:translateY(4px)} }
+      @keyframes pulseDot { 0%,100%{opacity:0.45} 50%{opacity:1} }
+      .s-line { stroke-dasharray: 8 12; animation: streamSec 1.8s linear infinite; }
+      .c1 { animation: floatA 4.6s ease-in-out infinite; }
+      .c2 { animation: floatB 4.6s ease-in-out infinite 0.35s; }
+      .c3 { animation: floatA 4.6s ease-in-out infinite 0.7s; }
+      .pdot { animation: pulseDot 2s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="350" rx="18" fill="url(#secBg)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.2"/>
+
+  <!-- Header -->
+  <text x="36" y="38" class="mono" font-size="10.5" fill="#D8B46C" letter-spacing="2.2">DEFENSE-IN-DEPTH · 6 HARDENED SECURITY LAYERS</text>
+  <text x="36" y="64" class="sans" font-size="20" font-weight="700" fill="#F4F4F5">Upload Integrity, Secret Redaction, Rate Limiting &amp; Prompt Isolation</text>
+
+  <!-- Live Verified Pill (Top Right) -->
+  <g transform="translate(946, 26)">
+    <rect width="218" height="32" rx="16" fill="#12211B" stroke="#34D399" stroke-opacity="0.55" stroke-width="1.2"/>
+    <circle class="pdot" cx="18" cy="16" r="4.5" fill="#34D399"/>
+    <text x="32" y="20" class="mono" font-size="10.5" font-weight="700" fill="#A7F3D0">20 / 20 CI CHECKS PASS</text>
+  </g>
+
+  <!-- Animated Horizontal Defense Rail -->
+  <line x1="60" y1="214" x2="1140" y2="214" stroke="#27272A" stroke-width="2.5"/>
+  <line x1="60" y1="214" x2="1140" y2="214" stroke="url(#secRail)" stroke-width="2" class="s-line"/>
+  <circle cy="214" r="4.5" fill="#FFF4D6">
+    <animate attributeName="cx" values="60;1140" dur="4.2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;1;0" dur="4.2s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- ROW 1 (3 Cards) -->
+  <!-- Layer 01: Upload Magic Bytes & Zip-Bomb -->
+  <g transform="translate(36, 86)">
+    <g class="c1" filter="url(#secShadow)">
+      <rect width="360" height="114" rx="14" fill="url(#secGoldCard)" stroke="#D8B46C" stroke-opacity="0.45" stroke-width="1.2"/>
+      <text x="18" y="26" class="mono" font-size="10" fill="#D8B46C" font-weight="700" letter-spacing="1.2">01 · UPLOAD &amp; ARCHIVE SHIELD</text>
+      <text x="18" y="50" class="sans" font-size="14" font-weight="700" fill="#F4F4F5">Magic-Byte &amp; ZIP-Bomb Defense</text>
+      <text x="18" y="72" class="mono" font-size="10" fill="#D4D4D8">%PDF- / PK\x03\x04 checks · Max 10 MB · ≤30 PDF pages</text>
+      <text x="18" y="92" class="mono" font-size="10" fill="#A1A1AA">≤250 entries · ≤25 MB expanded · 100× ratio · No ../</text>
+    </g>
+  </g>
+
+  <!-- Layer 02: Secret Redaction & Safe Errors -->
+  <g transform="translate(420, 86)">
+    <g class="c2" filter="url(#secShadow)">
+      <rect width="360" height="114" rx="14" fill="url(#secCard)" stroke="#34D399" stroke-opacity="0.4" stroke-width="1.2"/>
+      <text x="18" y="26" class="mono" font-size="10" fill="#34D399" font-weight="700" letter-spacing="1.2">02 · ZERO-LEAK ERROR REDACTION</text>
+      <text x="18" y="50" class="sans" font-size="14" font-weight="700" fill="#F4F4F5">Credential &amp; Exception Sanitizer</text>
+      <text x="18" y="72" class="mono" font-size="10" fill="#D4D4D8">Strips AIza keys, ?key=/token= &amp; Bearer secrets</text>
+      <text x="18" y="92" class="mono" font-size="10" fill="#A1A1AA">Returns only exception type — never raw URLs/headers</text>
+    </g>
+  </g>
+
+  <!-- Layer 03: Session Rate Limiting -->
+  <g transform="translate(804, 86)">
+    <g class="c3" filter="url(#secShadow)">
+      <rect width="360" height="114" rx="14" fill="url(#secCard)" stroke="#60A5FA" stroke-opacity="0.4" stroke-width="1.2"/>
+      <text x="18" y="26" class="mono" font-size="10" fill="#60A5FA" font-weight="700" letter-spacing="1.2">03 · QUOTA ABUSE PROTECTION</text>
+      <text x="18" y="50" class="sans" font-size="14" font-weight="700" fill="#F4F4F5">Sliding-Window Session Rate Limit</text>
+      <text x="18" y="72" class="mono" font-size="10" fill="#D4D4D8">30 AI calls / 5 min per session (monotonic clock)</text>
+      <text x="18" y="92" class="mono" font-size="10" fill="#A1A1AA">Protects shared server quota · BYOK keys exempt</text>
+    </g>
+  </g>
+
+  <!-- ROW 2 (3 Cards) -->
+  <!-- Layer 04: Prompt Isolation & Anti-Leakage -->
+  <g transform="translate(36, 224)">
+    <g class="c2" filter="url(#secShadow)">
+      <rect width="360" height="104" rx="14" fill="url(#secCard)" stroke="#FB7185" stroke-opacity="0.4" stroke-width="1.2"/>
+      <text x="18" y="25" class="mono" font-size="10" fill="#FB7185" font-weight="700" letter-spacing="1.2">04 · PROMPT INJECTION ISOLATION</text>
+      <text x="18" y="48" class="sans" font-size="14" font-weight="700" fill="#F4F4F5">XML Delimiters &amp; Anti-Leakage</text>
+      <text x="18" y="70" class="mono" font-size="10" fill="#D4D4D8">&lt;untrusted_*&gt; neutralizes tag-breakout payloads</text>
+      <text x="18" y="88" class="mono" font-size="10" fill="#A1A1AA">Copilot forbids revealing system rules/tags</text>
+    </g>
+  </g>
+
+  <!-- Layer 05: Strict Input & Memory Bounds -->
+  <g transform="translate(420, 224)">
+    <g class="c3" filter="url(#secShadow)">
+      <rect width="360" height="104" rx="14" fill="url(#secCard)" stroke="#D8B46C" stroke-opacity="0.4" stroke-width="1.2"/>
+      <text x="18" y="25" class="mono" font-size="10" fill="#D8B46C" font-weight="700" letter-spacing="1.2">05 · INPUT &amp; MEMORY BOUNDS</text>
+      <text x="18" y="48" class="sans" font-size="14" font-weight="700" fill="#F4F4F5">Hard Character &amp; History Caps</text>
+      <text x="18" y="70" class="mono" font-size="10" fill="#D4D4D8">CV 25k · JD 12k · Answer 6k · Chat 2k · Title 150</text>
+      <text x="18" y="88" class="mono" font-size="10" fill="#A1A1AA">Chat capped at 40 msgs · 60 s API timeout</text>
+    </g>
+  </g>
+
+  <!-- Layer 06: Zero-Disk PII & Non-Root Docker -->
+  <g transform="translate(804, 224)">
+    <g class="c1" filter="url(#secShadow)">
+      <rect width="360" height="104" rx="14" fill="url(#secCard)" stroke="#34D399" stroke-opacity="0.4" stroke-width="1.2"/>
+      <text x="18" y="25" class="mono" font-size="10" fill="#34D399" font-weight="700" letter-spacing="1.2">06 · PRIVACY &amp; SUPPLY CHAIN</text>
+      <text x="18" y="48" class="sans" font-size="14" font-weight="700" fill="#F4F4F5">Session-Scoped PII &amp; Non-Root</text>
+      <text x="18" y="70" class="mono" font-size="10" fill="#D4D4D8">Zero @st.cache_data on PII · In-memory BytesIO</text>
+      <text x="18" y="88" class="mono" font-size="10" fill="#A1A1AA">Per-key LRU BYOK · Non-root immutable GHCR tags</text>
+    </g>
+  </g>
+</svg>

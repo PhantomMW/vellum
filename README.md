@@ -5,7 +5,8 @@
 <br/><br/>
 
 [![Live App](https://img.shields.io/badge/LIVE%20STUDIO-vellum--cv.streamlit.app-D8B46C?style=for-the-badge&logo=streamlit&logoColor=09090B&labelColor=18181B)](https://vellum-cv.streamlit.app/)
-[![CI Status](https://img.shields.io/github/actions/workflow/status/PhantomMW/Vellum/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=D8B46C&label=CI%20TESTS&labelColor=18181B&color=34D399)](https://github.com/PhantomMW/Vellum/actions)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/PhantomMW/Vellum/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=D8B46C&label=CI%20TESTS%20(20)&labelColor=18181B&color=34D399)](https://github.com/PhantomMW/Vellum/actions)
+[![Security](https://img.shields.io/badge/SECURITY-HARDENED-34D399?style=for-the-badge&logo=shield&logoColor=09090B&labelColor=18181B)](#-security--defense-in-depth-hardening)
 [![Release](https://img.shields.io/badge/RELEASE-v2.0.0-D8B46C?style=for-the-badge&logo=github&logoColor=D8B46C&labelColor=18181B)](https://github.com/PhantomMW/Vellum/releases)
 [![Python](https://img.shields.io/badge/PYTHON-3.10%2B-60A5FA?style=for-the-badge&logo=python&logoColor=D8B46C&labelColor=18181B)](https://www.python.org/)
 [![Google GenAI](https://img.shields.io/badge/GOOGLE-GENAI%20SDK-D8B46C?style=for-the-badge&logo=googlegemini&logoColor=D8B46C&labelColor=18181B)](https://ai.google.dev/)
@@ -27,6 +28,8 @@
   <a href="#-the-8-interactive-workspaces"><strong>8 Workspaces</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#-deterministic-zero-fabrication-grounding-engine"><strong>Zero-Fabrication Guardrail</strong></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="#-security--defense-in-depth-hardening"><strong>Security Hardening</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
   <a href="#-system-architecture"><strong>Architecture</strong></a>
   &nbsp;&nbsp;·&nbsp;&nbsp;
@@ -51,7 +54,7 @@ Most AI resume wrappers dump a wall of generic feedback, fabricate skills from t
 | **🛡️ Deterministic Zero-Fabrication Guardrail** | Goes far beyond prompt instructions: [`src/core/grounding.py`](src/core/grounding.py) cross-checks every generated Cover Letter, Resume Rewrite, and LinkedIn Summary for unverified JD skills AND fabricated metrics (value + unit + domain context), automatically triggers a **2-pass self-correction repair loop**, and renders a live verification badge in the UI. |
 | **🌍 Full Unicode & Arabic RTL PDF Engine** | Bundles open-source **DejaVuSans** TrueType fonts inside [`assets/fonts/`](assets/fonts/) with `arabic-reshaper` + `python-bidi` (`base_dir="R"`) and logical line pre-wrapping so mixed Arabic + English PDFs render crisp, connected, right-to-left, and top-to-bottom on every OS. |
 | **📦 One-Click Complete Career Kit (`.zip`)** | Packages up to **6 tailored deliverables** (Executive Audit PDF, Interview Prep Dossier PDF, Cover Letter PDF/TXT, Optimized Resume PDF/MD, LinkedIn About TXT, Career Roadmap MD) in a thread-safe in-memory ZIP archive. |
-| **🔒 Strict Session Isolation & Privacy** | Resumes are parsed strictly in memory (`BytesIO`), audit history lives in isolated `st.session_state` (never shared across users on disk), and custom BYOK Gemini API keys are isolated per key via `@functools.lru_cache`. |
+| **🔒 Defense-in-Depth Security & Privacy** | Server-side magic-byte (`%PDF-`, `PK\x03\x04`), 10 MB size, 30-page PDF, and DOCX ZIP-bomb/path-traversal validation; zero-leak AI secret redaction; per-session sliding-window rate limiting (`30 req / 5 min`); `<untrusted_*>` XML prompt isolation; strict input/chat bounds; and zero disk or process-wide PII caching. |
 
 <img src="assets/readme/divider-gold.svg" alt="" width="100%" />
 
@@ -122,6 +125,27 @@ In **Resume Copilot** ([`src/services/resume_chat.py`](src/services/resume_chat.
 
 <img src="assets/readme/divider-gold.svg" alt="" width="100%" />
 
+## ◆ Security & Defense-in-Depth Hardening
+
+<div align="center">
+  <img src="assets/readme/security-hardening-3d.svg" alt="Vellum Defense-in-Depth Security Hardening Architecture" width="100%" />
+</div>
+
+<br/>
+
+Vellum enforces multi-layered, server-side security controls across file parsing, LLM transport, prompt construction, session state, and container packaging — all continuously verified by [`tests/test_vellum.py`](tests/test_vellum.py):
+
+| Security Layer | Module(s) | Enforced Controls & Limits |
+| :--- | :--- | :--- |
+| **1. Upload Magic-Bytes & ZIP-Bomb Defense** | [`src/core/parser.py`](src/core/parser.py), [`.streamlit/config.toml`](.streamlit/config.toml) | Enforces `10 MB` max upload (`MAX_UPLOAD_BYTES` + `maxUploadSize = 10`), validates genuine `%PDF-` / `PK\x03\x04` file signatures, caps PDFs at **`30` pages** (`MAX_PDF_PAGES`), and inspects DOCX archives for `word/document.xml`, `≤ 250` entries, `≤ 25 MB` uncompressed size, `≤ 100×` compression ratio, and zero `/` or `..` path-traversal entries. |
+| **2. Zero-Leak Error & Secret Redaction** | [`src/core/gemini_client.py`](src/core/gemini_client.py), [`src/services/analyzer.py`](src/services/analyzer.py) | `sanitize_error_text()` strips Google API keys (`AIza...`), query credentials (`?key=`, `api_key=`, `token=`), and `Bearer` tokens. Unexpected runtime exceptions surface only the exception class name (e.g. `Unexpected AI service error (RuntimeError)`) — never raw exception URLs, headers, or credentials. |
+| **3. Per-Session Sliding-Window Rate Limiting** | [`src/core/gemini_client.py`](src/core/gemini_client.py) | Protects shared server Gemini quotas via monotonic per-session sliding windows (**`30` AI calls per `5` minutes**). Users providing their own BYOK session API key bypass the shared quota cleanly. |
+| **4. Prompt Injection Isolation & Anti-Leakage** | [`src/core/utils.py`](src/core/utils.py), [`src/services/resume_chat.py`](src/services/resume_chat.py), [`src/services/interview_coach.py`](src/services/interview_coach.py) | Wraps every user-controlled payload in `<untrusted_*>` XML delimiters that neutralize closing-tag breakout attempts. Resume Copilot additionally forbids revealing, quoting, or summarizing system instructions, internal rules, or XML tag structure. |
+| **5. Strict Input & Session Memory Bounds** | [`src/core/utils.py`](src/core/utils.py), [`app.py`](app.py), [`src/ui/theme.py`](src/ui/theme.py) | Hard caps on resume text (`25,000` chars), job description (`12,000` chars), interview practice answers (`6,000` chars), Copilot queries (`2,000` chars), job titles (`150` chars), Copilot history (`40` messages sliding cap), and Gemini calls (`60 s` timeout). |
+| **6. Session-Scoped Privacy & Immutable Supply Chain** | [`src/core/history.py`](src/core/history.py), [`Dockerfile`](Dockerfile), [`.github/workflows/publish-package.yml`](.github/workflows/publish-package.yml) | Zero process-wide `@st.cache_data` on sensitive PII, in-memory `BytesIO` parsing, isolated `st.session_state` audit vault, per-key `@functools.lru_cache` BYOK clients, non-root Docker container, and immutable semver GHCR tags. |
+
+<img src="assets/readme/divider-gold.svg" alt="" width="100%" />
+
 ## ◆ Unicode & Arabic RTL Editorial PDF Engine
 
 All exported PDFs ([`src/services/report.py`](src/services/report.py)) use Vellum's **Charcoal (`#18181B`) & Champagne Gold (`#9A7432` / `#D8B46C`)** print palette and are built cleanly in memory (`io.BytesIO`):
@@ -174,34 +198,34 @@ flowchart LR
 ```text
 Vellum/
 ├── .github/workflows/
-│   ├── ci.yml                     # Automated GitHub Actions CI (runs full 16-test suite)
-│   └── publish-package.yml        # Automated GHCR Docker container publishing
+│   ├── ci.yml                     # Automated GitHub Actions CI (runs full 20-test suite)
+│   └── publish-package.yml        # Automated GHCR Docker container publishing (immutable tags)
 ├── .streamlit/
-│   └── config.toml                # Obsidian & Champagne Streamlit theme configuration
+│   └── config.toml                # Obsidian & Champagne theme + 10 MB upload limit
 ├── assets/
 │   ├── fonts/                     # Bundled open-source DejaVuSans Unicode TTF family (5 weights)
-│   └── readme/                    # Custom animated 3D Obsidian & Champagne SVG banners
+│   └── readme/                    # Custom animated 3D Obsidian & Champagne SVG visuals
 ├── src/
 │   ├── core/                      # Core infrastructure, parsing, security & grounding
 │   │   ├── config.py              # Safe secrets loader (.env / st.secrets / BYOK override)
 │   │   ├── demo_data.py           # Built-in instant Interactive Demo payload
-│   │   ├── gemini_client.py       # google-genai SDK wrapper (60s timeout + per-key LRU cache)
+│   │   ├── gemini_client.py       # google-genai wrapper (60s timeout, rate limit & secret redaction)
 │   │   ├── grounding.py           # Deterministic term & value/unit/context metric verifier
 │   │   ├── history.py             # Private session-state audit vault (bounded, zero disk leaks)
-│   │   ├── parser.py              # Cached PDF & XML document-order DOCX extractor
-│   │   └── utils.py               # Scoring tiers, X-Ray, XML prompt isolation & safe HTML
+│   │   ├── parser.py              # Magic-byte, zip-bomb & page-capped PDF/DOCX extractor
+│   │   └── utils.py               # Scoring tiers, X-Ray, XML prompt isolation & input bounds
 │   ├── services/                  # AI domain services & PDF/ZIP export engine
-│   │   ├── analyzer.py            # 6-vector audit orchestrator & strict JSON normalizer
+│   │   ├── analyzer.py            # 6-vector audit orchestrator & sanitized JSON normalizer
 │   │   ├── career_advisor.py      # Strategic career trajectory & certification roadmap engine
 │   │   ├── cover_letter.py        # Grounded Cover Letter generator + 2-pass auto-repair
-│   │   ├── interview_coach.py     # 1–10 STAR evaluator & conditional skill-bridge templates
+│   │   ├── interview_coach.py     # Bounded 1–10 STAR evaluator & skill-bridge templates
 │   │   ├── linkedin_summary.py    # Grounded LinkedIn About generator + auto-repair
 │   │   ├── prompts.py             # Calibrated ATS audit prompt with XML data isolation
 │   │   ├── report.py              # Thread-safe Unicode/Arabic RTL ReportLab PDFs & Career Kit ZIP
-│   │   ├── resume_chat.py         # Audit-aware Resume Copilot with Verified vs. Unverified split
+│   │   ├── resume_chat.py         # Anti-leakage Resume Copilot with Verified vs. Unverified split
 │   │   └── rewrite.py             # Grounded ATS Resume Rewriter wired to Simulator fixes
 │   └── ui/                        # Obsidian design system, layout shell & modular components
-│       ├── theme.py               # Obsidian & Champagne CSS, animations, sidebar & intake
+│       ├── theme.py               # Obsidian & Champagne CSS, animations, sidebar & bounded intake
 │       ├── results.py             # Executive Dashboard Hero Card & Quick-Action router
 │       └── components/
 │           ├── charts.py          # Plotly Bar, Radar, Composition Donut & Projected ATS Gauge
@@ -213,7 +237,7 @@ Vellum/
 │           ├── reviews.py         # Section-by-Section Editorial Critique cards
 │           └── skills.py          # Competency Matrix, Skill Bridge & Live ATS Keyword X-Ray
 ├── tests/
-│   └── test_vellum.py             # 16 automated unit, PDF, grounding, security & AppTest checks
+│   └── test_vellum.py             # 20 automated unit, PDF, grounding, security & AppTest checks
 ├── app.py                         # Clean Streamlit Studio root entrypoint
 ├── Dockerfile                     # Production non-root container image (ghcr.io/phantommw/vellum)
 ├── .dockerignore
